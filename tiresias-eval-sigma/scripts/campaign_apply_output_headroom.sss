@@ -1,44 +1,64 @@
 // #LANGUAGE# C#
-// Apply -19.875 dB to both ADAU1787 DAC channels for the prescription campaign.
-// Datasheet: DAC_VOL0/1, 0x40 = 0 dB and each increment is -0.375 dB.
-// 0x75 = 0x40 + 53 steps = -19.875 dB.
+// Apply -22 dB inside the SigmaDSP before SDSP OUT and keep both DAC volumes at 0 dB.
 
 string icName = "IC 1";
-int[] addresses = new int[] { 0xC03C, 0xC03D };
-byte unityValue = 0x40;
-byte campaignValue = 0x75;
+int headroomAddress = 0x285C;
+byte[] unityWord = new byte[] { 0x00, 0x80, 0x00, 0x00 };
+byte[] campaignWord = new byte[] { 0x00, 0x0A, 0x2A, 0xDB };
+int[] dacAddresses = new int[] { 0xC03C, 0xC03D };
+byte dacUnity = 0x40;
+byte legacyDacAttenuation = 0x75;
 string stage = "pre-flight";
 
 try
 {
-    for (int channel = 0; channel < addresses.Length; channel++)
+    byte[] headroomActual = new byte[4];
+    ss.ICRegisterRead(icName, headroomAddress, 4, ref headroomActual);
+    bool headroomIsUnity = true;
+    bool headroomIsCampaign = true;
+    for (int k = 0; k < 4; k++)
+    {
+        if (headroomActual[k] != unityWord[k]) headroomIsUnity = false;
+        if (headroomActual[k] != campaignWord[k]) headroomIsCampaign = false;
+    }
+    if (!headroomIsUnity && !headroomIsCampaign)
+        throw new System.OperationCanceledException(
+            "Unexpected output_headroom value at 0x285C");
+
+    for (int channel = 0; channel < dacAddresses.Length; channel++)
     {
         byte[] actual = new byte[1];
-        ss.ICRegisterRead(icName, addresses[channel], 1, ref actual);
-        if (actual[0] != unityValue && actual[0] != campaignValue)
+        ss.ICRegisterRead(icName, dacAddresses[channel], 1, ref actual);
+        if (actual[0] != dacUnity && actual[0] != legacyDacAttenuation)
             throw new System.OperationCanceledException(
                 System.String.Format(
-                    "Unexpected DAC_VOL{0} value 0x{1:X2} at 0x{2:X4}",
-                    channel, actual[0], addresses[channel]));
+                    "Unexpected DAC_VOL{0} value 0x{1:X2}", channel, actual[0]));
     }
 
-    for (int channel = 0; channel < addresses.Length; channel++)
+    stage = "write output_headroom";
+    ss.ICRegisterWrite(icName, headroomAddress, 4, campaignWord);
+    headroomActual = new byte[4];
+    ss.ICRegisterRead(icName, headroomAddress, 4, ref headroomActual);
+    for (int k = 0; k < 4; k++)
+        if (headroomActual[k] != campaignWord[k])
+            throw new System.Exception(
+                System.String.Format("output_headroom readback mismatch at byte {0}", k));
+
+    for (int channel = 0; channel < dacAddresses.Length; channel++)
     {
         stage = System.String.Format("write DAC_VOL{0}", channel);
-        ss.ICRegisterWrite(
-            icName, addresses[channel], 1, new byte[] { campaignValue });
+        ss.ICRegisterWrite(icName, dacAddresses[channel], 1, new byte[] { dacUnity });
         byte[] actual = new byte[1];
-        ss.ICRegisterRead(icName, addresses[channel], 1, ref actual);
-        if (actual[0] != campaignValue)
+        ss.ICRegisterRead(icName, dacAddresses[channel], 1, ref actual);
+        if (actual[0] != dacUnity)
             throw new System.Exception(
-                System.String.Format(
-                    "Readback mismatch at 0x{0:X4}: expected 0x75, read 0x{1:X2}",
-                    addresses[channel], actual[0]));
+                System.String.Format("DAC_VOL{0} readback mismatch", channel));
     }
 
     System.Windows.Forms.MessageBox.Show(
-        "PASS: DAC0 and DAC1 headroom set to -19.875 dB (0x75).\n\n" +
-        "Keep this setting unchanged for unity and all prescription sweeps.");
+        "PASS: internal output_headroom = -22 dB at 0x285C.\n" +
+        "DAC_VOL0/1 = 0 dB (0x40).\n\n" +
+        "Keep this state unchanged for unity and every prescription sweep.");
 }
 catch (System.OperationCanceledException ex)
 {

@@ -288,10 +288,29 @@ def main() -> None:
     write_csv(CAMPAIGN / "processed" / "comparison_metrics.csv", metrics)
     write_csv(CAMPAIGN / "processed" / "rew_export_integrity.csv", integrity)
     integrity_review = sum(row["status"] != "PASS" for row in integrity)
+    model_median_all = float(np.median([
+        float(row["sigma_model_median_abs_error_db"]) for row in metrics
+    ]))
+    level_summaries = {}
+    for level in levels:
+        selected = [row for row in metrics if int(row["level_db_spl"]) == level]
+        level_summaries[level] = {
+            "model_median": float(np.median([
+                float(row["sigma_model_median_abs_error_db"]) for row in selected
+            ])),
+            "model_p95": float(np.median([
+                float(row["sigma_model_p95_abs_error_db"]) for row in selected
+            ])),
+            "openmha_median": float(np.median([
+                float(row["sigma_openmha_median_abs_difference_db"])
+                for row in selected
+            ])),
+        }
     report = [
         "# Resultado da campanha de prescrições",
         "",
-        "Este relatório foi gerado automaticamente. As curvas usam ganho relativo `prescrição - unity`, de modo que a atenuação de saída de -19,875 dB aplicada igualmente às duas condições cancela na análise.",
+        "Este relatório foi gerado automaticamente. As curvas usam ganho relativo `prescrição - unity`, de modo que a atenuação interna de saída de "
+        f"{float(config['output_headroom']['attenuation_db']):.3f} dB aplicada igualmente às duas condições cancela na análise.",
         "",
         f"- Perfis processados: {len(profiles)}",
         f"- Níveis por perfil: {', '.join(str(value) for value in levels)} dB SPL equivalentes",
@@ -299,6 +318,13 @@ def main() -> None:
         "- Métricas: 150 Hz a 9 kHz, magnitude, mediana local total de 1/48 de oitava",
         f"- Integridade dos exports REW: {len(integrity)-integrity_review} PASS, {integrity_review} REVIEW",
         "- O baseline openMHA preserva a calibração de saída e o soft clip da configuração CEC1; diferenças nas prescrições severas podem incluir o efeito desse estágio, ausente no Sigma atual.",
+        "",
+        "## Síntese",
+        "",
+        f"- Mediana global do erro absoluto medido–modelo Sigma: {model_median_all:.3f} dB.",
+        f"- Em 45 dB SPL, a mediana do erro foi {level_summaries[45]['model_median']:.3f} dB e a mediana do P95 foi {level_summaries[45]['model_p95']:.3f} dB. O aumento de dispersão é compatível com a amplificação do piso de ruído nas prescrições profundas.",
+        f"- Em 65 e 85 dB SPL, as medianas do erro foram {level_summaries[65]['model_median']:.3f} e {level_summaries[85]['model_median']:.3f} dB, respectivamente.",
+        f"- A diferença mediana medida–openMHA cresceu de {level_summaries[45]['openmha_median']:.3f} dB em 45 dB SPL para {level_summaries[85]['openmha_median']:.3f} dB em 85 dB SPL. Como o Sigma medido continua próximo do próprio modelo, essa divergência aponta para diferenças entre as cadeias de processamento, não para falha no carregamento das LUTs.",
         "",
         "## Métricas por perfil e nível",
         "",

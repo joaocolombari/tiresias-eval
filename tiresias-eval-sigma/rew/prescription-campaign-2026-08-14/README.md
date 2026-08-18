@@ -21,7 +21,8 @@ dos dez perfis. A lista e os nomes exatos estão em
 
 ## Condição que não pode mudar
 
-- Scarlett 18i8: entrada calibrada para **1 Vrms = 0 dBFS**, exibida em dBV.
+- Scarlett 18i8: pré-amplificador no mínimo/sem ganho adicional, com
+  **9,74727 Vrms = 0 dBFS**, exibida em dBV.
 - Ganho físico, cabos, canal, roteamento e calibração do REW: iguais durante
   toda a campanha.
 - EVAL-ADAU1787Z e projeto `tiresias-eval.dspproj`.
@@ -50,18 +51,20 @@ Antes de qualquer curva, execute **Link Compile Download** e depois
 `../../scripts/campaign_apply_output_headroom.sss`. Prossiga somente com
 `PASS`.
 
-O script grava `DAC_VOL0 = DAC_VOL1 = 0x75`, isto é, −19,875 dB. A atenuação
-é necessária porque prescrições severas podem produzir mais de 0 dBV sem ela.
-O pior caso previsto da campanha fica em −7,392 dBV depois da atenuação,
-preservando 7,392 dB até o full scale de 1 Vrms da Scarlett. Os 30 casos estão
-em `CAMPAIGN_HEADROOM_AUDIT.csv` e todos devem estar como `PASS`.
+O script grava `output_headroom = −22 dB` no endereço `0x285C`, antes de
+`Probe` e `SDSP OUT`, e mantém `DAC_VOL0 = DAC_VOL1 = 0x40`, isto é, 0 dB.
+A atenuação precisa estar dentro do SigmaDSP: o ensaio N4/85 demonstrou que
+a atenuação antiga no `DAC_VOL` ocorria tarde demais para impedir a limitação
+do caminho de saída. No pior caso previsto, N7/85, o pico interno fica em
+−9,518 dBV, 3,497 dB abaixo do full scale single-ended do ADAU, estimado em
+−6,021 dBV. Os 30 casos estão em `CAMPAIGN_HEADROOM_AUDIT.csv`.
 
-Essa atenuação deve estar ativa tanto nas curvas unity quanto nas curvas com
+Essa atenuação interna deve estar ativa tanto nas curvas unity quanto nas curvas com
 prescrição. Portanto ela cancela exatamente na subtração `prescrição - unity`
 e não altera o ganho estimado.
 
-**Atenção:** cada novo **Link Compile Download** retorna os volumes dos DACs
-ao valor salvo no projeto. Se precisar recompilar ou reiniciar, execute de novo
+**Atenção:** cada novo **Link Compile Download** retorna `output_headroom` a
+0 dB. Se precisar recompilar ou reiniciar, execute novamente
 `campaign_apply_output_headroom.sss` antes de medir.
 
 ## Sequência de bancada
@@ -78,7 +81,7 @@ ao valor salvo no projeto. Se precisar recompilar ou reiniciar, execute de novo
    4. execute `../../scripts/generated/<perfil>/<perfil>_restore_unity.sss`;
    5. prossiga somente se a restauração mostrar `PASS`.
 4. Ao final, execute `../../scripts/campaign_restore_output_headroom.sss` para
-   devolver `DAC_VOL0/1` a 0 dB.
+   devolver `output_headroom` a 0 dB; `DAC_VOL0/1` permanecem em 0 dB.
 
 O start delay de 2 s deixa o estado do compressor decair antes de cada sweep.
 Não altere a ordem dos níveis: mantê-la idêntica em todos os perfis reduz uma

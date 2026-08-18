@@ -76,7 +76,7 @@ def main() -> None:
         require((CAMPAIGN / row["text_path"]).parent.is_dir(), f"Missing raw directory for {row['text_path']}")
 
     minimum_margin = min(
-        float(row["margin_to_scarlett_1vrms_fs_db"])
+        float(row["margin_to_adau_single_ended_full_scale_db"])
         for row in headroom
     )
     missing_measurements = [
@@ -87,7 +87,7 @@ def main() -> None:
     print(f"  Measurement plan: {len(manifest)} REW curves")
     print(f"  Sigma expectation: {len(sigma)} points")
     print(f"  openMHA reference: {len(openmha)} points")
-    print(f"  Minimum predicted Scarlett margin: {minimum_margin:.3f} dB")
+    print(f"  Minimum predicted ADAU single-ended margin: {minimum_margin:.3f} dB")
     print(
         f"  REW exports not acquired yet: {len(missing_measurements)}"
         + (" (expected before the lab run)" if missing_measurements else "")

@@ -239,6 +239,12 @@ def main() -> None:
     expected_rows = []
     headroom_rows = []
     attenuation_db = float(campaign["output_headroom"]["attenuation_db"])
+    output_limit_dbv = float(
+        campaign["output_headroom"]["adau_single_ended_full_scale_dbv"]
+    )
+    required_margin_db = float(
+        campaign["output_headroom"]["required_internal_margin_db"]
+    )
     for profile in profiles:
         context = profile_context(profile, calibration, modules, centres)
         profile_rows = []
@@ -260,6 +266,7 @@ def main() -> None:
             dac = dac_levels[levels.index(level)]
             output_without_attenuation = dac + maximum_gain
             output_with_attenuation = output_without_attenuation + attenuation_db
+            internal_margin = output_limit_dbv - output_with_attenuation
             headroom_rows.append({
                 "profile": profile,
                 "level_db_spl": f"{level:.0f}",
@@ -267,10 +274,12 @@ def main() -> None:
                 "maximum_expected_gain_db": f"{maximum_gain:.6f}",
                 "frequency_of_maximum_hz": f"{maximum_frequency:.6f}",
                 "predicted_max_output_without_attenuation_dbv": f"{output_without_attenuation:.6f}",
-                "dac_attenuation_db": f"{attenuation_db:.3f}",
-                "predicted_max_output_with_attenuation_dbv": f"{output_with_attenuation:.6f}",
-                "margin_to_scarlett_1vrms_fs_db": f"{-output_with_attenuation:.6f}",
-                "status": "PASS" if output_with_attenuation <= -6.0 else "NO_GO",
+                "internal_output_attenuation_db": f"{attenuation_db:.3f}",
+                "predicted_max_output_after_internal_attenuation_dbv": f"{output_with_attenuation:.6f}",
+                "adau_single_ended_full_scale_dbv": f"{output_limit_dbv:.6f}",
+                "margin_to_adau_single_ended_full_scale_db": f"{internal_margin:.6f}",
+                "required_internal_margin_db": f"{required_margin_db:.3f}",
+                "status": "PASS" if internal_margin >= required_margin_db else "NO_GO",
             })
         write_csv(
             CAMPAIGN / "expected" / "sigma" / f"{profile}_sigma_expected.csv",
@@ -284,7 +293,7 @@ def main() -> None:
     failed_headroom = [row for row in headroom_rows if row["status"] != "PASS"]
     if failed_headroom:
         raise RuntimeError(
-            "Output headroom is below 6 dB for: "
+            f"Internal output headroom is below {required_margin_db:.3f} dB for: "
             + ", ".join(
                 f"{row['profile']}@{row['level_db_spl']}dBSPL"
                 for row in failed_headroom
@@ -305,8 +314,8 @@ def main() -> None:
         "unity_measurement_count": len(levels),
         "prescription_measurement_count": len(profiles) * len(levels),
         "headroom_audit": "CAMPAIGN_HEADROOM_AUDIT.csv",
-        "minimum_predicted_margin_to_scarlett_fs_db": min(
-            float(row["margin_to_scarlett_1vrms_fs_db"])
+        "minimum_predicted_margin_to_adau_single_ended_fs_db": min(
+            float(row["margin_to_adau_single_ended_full_scale_db"])
             for row in headroom_rows
         ),
     }

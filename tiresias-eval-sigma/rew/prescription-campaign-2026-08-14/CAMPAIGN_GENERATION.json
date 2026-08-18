@@ -1,9 +1,9 @@
 {
   "campaign_config": "tiresias-eval-sigma/config/prescription_campaign_2026-08-14.json",
-  "campaign_config_sha256": "0d7a9d1a21331bc7ec7d7899d22a3f06eef798f243bb1c9223591093e71c7b20",
-  "prescription_config_sha256": "2a8ed8d441409f91378a6d367bb4b553d37b067c0df76e02cf7e37f39d8cbc6c",
+  "campaign_config_sha256": "7a0efea506c5084aaf0a57ab8928e3aa132f1b89acc411f5d95a7cce2bb491c5",
+  "prescription_config_sha256": "ae4f470261ba585e81d0b69431e471190abe84d60cfca4e31a9be0787c3b4c52",
   "detector_calibration_sha256": "ff7519d9dbd5cbbcb940d6b5e23a648977f5829aea428309824d121924df908c",
-  "sigma_export_sha256": "d907204a90a9b9f7770d3a82249f2f7c4ce6edaf73f3cf7b81ea3204c1cd7f47",
+  "sigma_export_sha256": "60f8089d984856d4f10c24864e7e0d46b7dd6acbb10e44554379461c1b68df96",
   "profiles": [
     "N1",
     "N2",
@@ -30,5 +30,5 @@
   "unity_measurement_count": 3,
   "prescription_measurement_count": 30,
   "headroom_audit": "CAMPAIGN_HEADROOM_AUDIT.csv",
-  "minimum_predicted_margin_to_scarlett_fs_db": 7.392208
+  "minimum_predicted_margin_to_adau_single_ended_fs_db": 3.496608
 }

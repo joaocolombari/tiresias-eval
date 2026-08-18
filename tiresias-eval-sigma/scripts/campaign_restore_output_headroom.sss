@@ -1,41 +1,51 @@
 // #LANGUAGE# C#
-// Restore both ADAU1787 DAC volume registers to 0 dB after the campaign.
+// Restore output_headroom and both DAC volume registers to unity after the campaign.
 
 string icName = "IC 1";
-int[] addresses = new int[] { 0xC03C, 0xC03D };
-byte unityValue = 0x40;
-byte campaignValue = 0x75;
+int headroomAddress = 0x285C;
+byte[] unityWord = new byte[] { 0x00, 0x80, 0x00, 0x00 };
+byte[] campaignWord = new byte[] { 0x00, 0x0A, 0x2A, 0xDB };
+int[] dacAddresses = new int[] { 0xC03C, 0xC03D };
+byte dacUnity = 0x40;
 string stage = "pre-flight";
 
 try
 {
-    for (int channel = 0; channel < addresses.Length; channel++)
+    byte[] actual = new byte[4];
+    ss.ICRegisterRead(icName, headroomAddress, 4, ref actual);
+    bool isUnity = true;
+    bool isCampaign = true;
+    for (int k = 0; k < 4; k++)
     {
-        byte[] actual = new byte[1];
-        ss.ICRegisterRead(icName, addresses[channel], 1, ref actual);
-        if (actual[0] != unityValue && actual[0] != campaignValue)
-            throw new System.OperationCanceledException(
-                System.String.Format(
-                    "Unexpected DAC_VOL{0} value 0x{1:X2} at 0x{2:X4}",
-                    channel, actual[0], addresses[channel]));
+        if (actual[k] != unityWord[k]) isUnity = false;
+        if (actual[k] != campaignWord[k]) isCampaign = false;
     }
+    if (!isUnity && !isCampaign)
+        throw new System.OperationCanceledException(
+            "Unexpected output_headroom value at 0x285C");
 
-    for (int channel = 0; channel < addresses.Length; channel++)
+    stage = "restore output_headroom";
+    ss.ICRegisterWrite(icName, headroomAddress, 4, unityWord);
+    actual = new byte[4];
+    ss.ICRegisterRead(icName, headroomAddress, 4, ref actual);
+    for (int k = 0; k < 4; k++)
+        if (actual[k] != unityWord[k])
+            throw new System.Exception(
+                System.String.Format("output_headroom readback mismatch at byte {0}", k));
+
+    for (int channel = 0; channel < dacAddresses.Length; channel++)
     {
         stage = System.String.Format("restore DAC_VOL{0}", channel);
-        ss.ICRegisterWrite(
-            icName, addresses[channel], 1, new byte[] { unityValue });
-        byte[] actual = new byte[1];
-        ss.ICRegisterRead(icName, addresses[channel], 1, ref actual);
-        if (actual[0] != unityValue)
+        ss.ICRegisterWrite(icName, dacAddresses[channel], 1, new byte[] { dacUnity });
+        byte[] dacActual = new byte[1];
+        ss.ICRegisterRead(icName, dacAddresses[channel], 1, ref dacActual);
+        if (dacActual[0] != dacUnity)
             throw new System.Exception(
-                System.String.Format(
-                    "Readback mismatch at 0x{0:X4}: expected 0x40, read 0x{1:X2}",
-                    addresses[channel], actual[0]));
+                System.String.Format("DAC_VOL{0} readback mismatch", channel));
     }
 
     System.Windows.Forms.MessageBox.Show(
-        "PASS: DAC0 and DAC1 restored to 0 dB (0x40).");
+        "PASS: output_headroom and DAC_VOL0/1 restored to 0 dB.");
 }
 catch (System.OperationCanceledException ex)
 {

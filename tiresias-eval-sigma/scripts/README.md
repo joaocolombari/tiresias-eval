@@ -168,7 +168,8 @@ O roteiro operacional, os nomes exatos das 33 medições e o checklist estão em
 [`../rew/prescription-campaign-2026-08-14/README.md`](../rew/prescription-campaign-2026-08-14/README.md).
 
 Para essa campanha, depois de **Link Compile Download** é obrigatório executar
-`campaign_apply_output_headroom.sss`. Ele aplica −19,875 dB a `DAC_VOL0/1`,
-mantendo ao menos 7,392 dB de margem prevista até o full scale de 1 Vrms da
-Scarlett no pior caso. Execute `campaign_restore_output_headroom.sss` somente
-depois da última medição.
+`campaign_apply_output_headroom.sss`. Ele aplica −22 dB ao bloco
+`output_headroom` em `0x285C`, antes de `SDSP OUT`, e mantém `DAC_VOL0/1` em
+0 dB. Isso preserva 3,497 dB de margem prevista até o full scale single-ended
+do ADAU no pior caso N7/85. Execute `campaign_restore_output_headroom.sss`
+somente depois da última medição.
