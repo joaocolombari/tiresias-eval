@@ -162,6 +162,20 @@ def generate_openmha_configs(
     exact_dir.mkdir(parents=True, exist_ok=True)
     (exact_dir / f"{profile}.cfg").write_text(text, encoding="utf-8")
 
+    clipping_enabled = "mha.calib_out.do_clipping = yes"
+    exact_no_softclip_text = text.replace(
+        clipping_enabled,
+        "mha.calib_out.do_clipping = no",
+    )
+    if exact_no_softclip_text == text:
+        raise RuntimeError("Could not disable openMHA output soft clipping")
+    exact_no_softclip_dir = output_dir / "openmha_cfg" / "cec1_exact_no_softclip"
+    exact_no_softclip_dir.mkdir(parents=True, exist_ok=True)
+    (exact_no_softclip_dir / f"{profile}.cfg").write_text(
+        exact_no_softclip_text,
+        encoding="utf-8",
+    )
+
     one_mic_text = text.replace(
         "mha.mhachain.adm.bypass = 0",
         f"mha.mhachain.adm.bypass = {settings['openmha_adm_bypass_for_one_mic_tests']}",
@@ -171,6 +185,21 @@ def generate_openmha_configs(
     one_mic_dir = output_dir / "openmha_cfg" / "one_mic_reference"
     one_mic_dir.mkdir(parents=True, exist_ok=True)
     (one_mic_dir / f"{profile}.cfg").write_text(one_mic_text, encoding="utf-8")
+
+    one_mic_no_softclip_text = one_mic_text.replace(
+        clipping_enabled,
+        "mha.calib_out.do_clipping = no",
+    )
+    if one_mic_no_softclip_text == one_mic_text:
+        raise RuntimeError("Could not disable one-mic openMHA output soft clipping")
+    one_mic_no_softclip_dir = (
+        output_dir / "openmha_cfg" / "one_mic_reference_no_softclip"
+    )
+    one_mic_no_softclip_dir.mkdir(parents=True, exist_ok=True)
+    (one_mic_no_softclip_dir / f"{profile}.cfg").write_text(
+        one_mic_no_softclip_text,
+        encoding="utf-8",
+    )
 
 
 def write_manifest(root: Path) -> None:

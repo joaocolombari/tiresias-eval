@@ -1,0 +1,14 @@
+2026-08-20 14:55:06 MHA server initialized.
+2026-08-20 14:55:06 Parsing command line argument "?read:openmha_cfg/one_mic_reference/S1.cfg", please wait.
+2026-08-20 14:55:06 Parsing command line argument "cmd=start", please wait.
+2026-08-20 14:55:06 Parsing command line argument "cmd=stop", please wait.
+2026-08-20 14:55:06 Parsing command line argument "cmd=quit", please wait.
+2026-08-20 14:55:06 Command line arguments parsed, accepting network control input.
+2026-08-20 14:55:06 MHA server closed successfully.
+2026-08-20 15:00:09 MHA server initialized.
+2026-08-20 15:00:09 Parsing command line argument "?read:openmha_cfg/one_mic_reference/S1.cfg", please wait.
+2026-08-20 15:00:09 Parsing command line argument "cmd=start", please wait.
+2026-08-20 15:00:10 Parsing command line argument "cmd=stop", please wait.
+2026-08-20 15:00:10 Parsing command line argument "cmd=quit", please wait.
+2026-08-20 15:00:10 Command line arguments parsed, accepting network control input.
+2026-08-20 15:00:10 MHA server closed successfully.

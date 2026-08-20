@@ -33,6 +33,42 @@ tools/clarity/.venv/bin/python \
   experiments/prescriptions/scripts/run_openmha_smoke_test.py --profile N3
 ```
 
+Generate the stationary electrical reference curves with the original CEC1
+output soft clip or with the control variant that disables only that stage:
+
+```bash
+tools/clarity/.venv/bin/python \
+  experiments/prescriptions/scripts/generate_openmha_reference_curves.py \
+  --variant cec1
+
+tools/clarity/.venv/bin/python \
+  experiments/prescriptions/scripts/generate_openmha_reference_curves.py \
+  --variant cec1_no_softclip
+```
+
+Para reproduzir a história temporal da campanha REW, gere também as referências
+com sweep contínuo e compare-as diretamente às medições:
+
+```bash
+tools/clarity/.venv/bin/python \
+  experiments/prescriptions/scripts/generate_openmha_rew_sweep_reference.py \
+  --variant cec1
+
+tools/clarity/.venv/bin/python \
+  experiments/prescriptions/scripts/generate_openmha_rew_sweep_reference.py \
+  --variant cec1_no_softclip
+
+tools/clarity/.venv/bin/python \
+  experiments/prescriptions/scripts/compare_openmha_rew_sweep.py
+```
+
+Esse gerador preserva a duração física e a trajetória exponencial registradas
+nos exports da campanha. Para usar o estímulo efetivamente produzido pela mesma
+versão do REW, salve o measurement sweep sem timing reference em WAV e acrescente
+`--rew-sweep-wav <arquivo.wav>` aos dois comandos; o arquivo é reamostrado para
+os 44,1 kHz da cadeia CEC1. O REW informa que a forma do estímulo pode mudar
+entre versões.
+
 The generator validates the dimensions and symmetry of every prescription,
 checks that every input/output curve is monotonic, and checks the 100 dB SPL
 output ceiling. `generated/SHA256SUMS.txt` makes accidental changes detectable.
@@ -323,6 +359,11 @@ they do not establish real-ear aided response or insertion gain.
   adaptive differential microphone (`ADM`).
 - `generated/openmha_cfg/one_mic_reference/`: same GHA chain with ADM bypassed,
   suitable for the proposed electrical and one-microphone comparisons.
+- `generated/openmha_cfg/cec1_exact_no_softclip/`: CEC1 control variant with
+  only the output soft clip disabled.
+- `generated/openmha_cfg/one_mic_reference_no_softclip/`: one-microphone
+  electrical control with only the output soft clip disabled. This is not the
+  unmodified CEC1 literature baseline.
 
 The openMHA side should be called a **literature reference/baseline**, not a
 metrological gold standard. The Tiresias result becomes directly attributable

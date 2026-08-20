@@ -8,12 +8,22 @@ EVAL-ADAU1787Z e comparar, para 45, 65 e 85 dB SPL equivalentes:
   medidos dos detectores e da recombinação complexa do banco LR4;
 - referência CEC1 `one_mic_reference` executada no openMHA 4.17.0.
 
-A referência openMHA preserva a calibração de saída e o **soft clip** da cadeia
-CEC1. Isso é deliberado: representa o baseline completo da literatura. Como o
-Sigma atual não tem esse estágio de limitação, o relatório separa
-`medido–modelo Sigma`, `medido–openMHA` e `modelo Sigma–openMHA`; assim uma
-diferença causada pela arquitetura, especialmente nos perfis severos, não será
-confundida com erro de carregamento das LUTs.
+A campanha foi preservada em duas variantes metodológicas:
+
+- `raw/no-softclip`: medição original, antes da inclusão do limitador;
+- `raw/cec1-softclip`: medição final com o SoftClip configurado para reproduzir
+  a curva estática da CEC1.
+
+As saídas processadas usam os mesmos nomes em `processed/`, `figures/` e
+`reports/`. A comparação direta entre as variantes fica em
+`processed/softclip_effect_*.csv`, `figures/softclip-effect/` e
+`reports/softclip-effect/`.
+
+`RAW_DATASET_INVENTORY.csv` registra contagem, volume e hash agregado por
+conteúdo de cada dataset após a renomeação. O hash independe dos caminhos e
+permite auditar futuras cópias sem confundir uma simples mudança de diretório
+com alteração das medições. Ele é o SHA-256 da lista ordenada dos SHA-256
+individuais, separados por `\n` e terminada por `\n`.
 
 São **33 medições**: três referências unity comuns e três curvas para cada um
 dos dez perfis. A lista e os nomes exatos estão em
@@ -39,7 +49,8 @@ Da raiz do repositório, a checagem somente-leitura deve terminar em `PASS`:
 
 ```bash
 tools/clarity/.venv/bin/python \
-  experiments/prescriptions/scripts/check_prescription_campaign.py
+  experiments/prescriptions/scripts/check_prescription_campaign.py \
+  --dataset cec1-softclip
 ```
 
 Antes da aquisição ela deve informar 33 exports REW ainda ausentes; depois da
@@ -100,7 +111,8 @@ fonte de variação sistemática.
 
 ## Arquivos a salvar
 
-Para cada linha do manifesto:
+Para cada linha do manifesto, use `raw/cec1-softclip/` como raiz da campanha
+final (ou `raw/no-softclip/` para consultar a campanha anterior):
 
 - use `rew_measurement_name` como nome da medição no REW;
 - salve o `.mdat` em `mdat_path`;
@@ -116,17 +128,44 @@ Na raiz do repositório, execute:
 
 ```bash
 tools/clarity/.venv/bin/python \
-  experiments/prescriptions/scripts/analyze_prescription_campaign.py
+  experiments/prescriptions/scripts/analyze_prescription_campaign.py \
+  --dataset no-softclip
+
+tools/clarity/.venv/bin/python \
+  experiments/prescriptions/scripts/analyze_prescription_campaign.py \
+  --dataset cec1-softclip
+
+tools/clarity/.venv/bin/python \
+  experiments/prescriptions/scripts/compare_softclip_campaigns.py
+
+tools/clarity/.venv/bin/python \
+  experiments/prescriptions/scripts/generate_openmha_rew_sweep_reference.py \
+  --variant cec1
+
+tools/clarity/.venv/bin/python \
+  experiments/prescriptions/scripts/generate_openmha_rew_sweep_reference.py \
+  --variant cec1_no_softclip
+
+tools/clarity/.venv/bin/python \
+  experiments/prescriptions/scripts/compare_openmha_rew_sweep.py
 ```
 
 O analisador valida os 33 arquivos, calcula `prescrição - unity`, compara com
 o modelo Sigma e com o openMHA, e produz:
 
-- `processed/sigma_measured_curves.csv`;
-- `processed/comparison_metrics.csv`;
-- `processed/rew_export_integrity.csv`;
-- `figures/<perfil>_comparison.svg`;
-- `reports/CAMPAIGN_RESULT.md`.
+- `processed/<dataset>/sigma_measured_curves.csv`;
+- `processed/<dataset>/comparison_metrics.csv`;
+- `processed/<dataset>/rew_export_integrity.csv`;
+- `figures/<dataset>/<perfil>_comparison.svg`;
+- `reports/<dataset>/CAMPAIGN_RESULT.md`;
+- `processed/softclip_effect_comparison.csv` e
+  `processed/softclip_effect_metrics.csv`;
+- `figures/softclip-effect/<perfil>_softclip_effect.svg`;
+- `reports/softclip-effect/SOFTCLIP_EFFECT_RESULT.md`.
+- `expected/openmha_rew_sweep*/`: referências openMHA com sweep contínuo;
+- `processed/rew-sweep-like-for-like/`: curvas e métricas correspondentes;
+- `figures/rew-sweep-like-for-like/`: figuras por perfil;
+- `reports/rew-sweep-like-for-like/LIKE_FOR_LIKE_RESULT.md`.
 
 Os 14.430 pontos da previsão Sigma já estão em `expected/sigma/`. Os 4.830
 pontos medidos automaticamente no openMHA já estão em `expected/openmha/`.

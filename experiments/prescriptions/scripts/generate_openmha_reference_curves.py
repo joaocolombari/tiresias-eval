@@ -23,9 +23,20 @@ CAMPAIGN = (
     / "rew"
     / "prescription-campaign-2026-08-14"
 )
-OUTPUT_DIR = CAMPAIGN / "expected" / "openmha"
 PROFILES = ("N1", "N2", "N3", "N4", "N5", "N6", "N7", "S1", "S2", "S3")
 LEVELS = (45, 65, 85)
+VARIANTS = {
+    "cec1": {
+        "config_dir": "one_mic_reference",
+        "output_dir": "openmha",
+        "baseline": "Clarity CEC1 one_mic_reference with output soft clip",
+    },
+    "cec1_no_softclip": {
+        "config_dir": "one_mic_reference_no_softclip",
+        "output_dir": "openmha_no_softclip",
+        "baseline": "Clarity CEC1 one_mic_reference with output soft clip disabled",
+    },
+}
 
 
 def rms_dbfs(signal: np.ndarray) -> float:
@@ -75,7 +86,10 @@ def main() -> None:
     parser.add_argument("--points-per-octave", type=int, default=24)
     parser.add_argument("--settling-seconds", type=float, default=0.5)
     parser.add_argument("--analysis-seconds", type=float, default=0.15)
+    parser.add_argument("--variant", choices=tuple(VARIANTS), default="cec1")
     args = parser.parse_args()
+    variant = VARIANTS[args.variant]
+    output_dir = CAMPAIGN / "expected" / str(variant["output_dir"])
     profiles = tuple(args.profile) if args.profile else PROFILES
     frequencies = frequency_grid(args.points_per_octave)
     sample_rate = 44_100
@@ -83,11 +97,11 @@ def main() -> None:
     output_audio_dir = GENERATED / "outputs"
     input_dir.mkdir(parents=True, exist_ok=True)
     output_audio_dir.mkdir(parents=True, exist_ok=True)
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
     all_rows: list[dict[str, object]] = []
 
     for profile in profiles:
-        cfg_relative = Path("openmha_cfg") / "one_mic_reference" / f"{profile}.cfg"
+        cfg_relative = Path("openmha_cfg") / str(variant["config_dir"]) / f"{profile}.cfg"
         cfg = GENERATED / cfg_relative
         if not cfg.is_file():
             raise FileNotFoundError(cfg)
@@ -102,7 +116,7 @@ def main() -> None:
             )
             input_file = input_dir / f"{profile}_4ch.wav"
             output_file = output_audio_dir / f"{profile}_openmha.wav"
-            log_file = OUTPUT_DIR / f"{profile}_{level}dBSPL_openmha.log"
+            log_file = output_dir / f"{profile}_{level}dBSPL_openmha.log"
             sf.write(input_file, stimulus, sample_rate, subtype="FLOAT")
             if output_file.exists():
                 output_file.unlink()
@@ -152,13 +166,15 @@ def main() -> None:
                     "settling_seconds": f"{args.settling_seconds:.6f}",
                     "analysis_seconds": f"{args.analysis_seconds:.6f}",
                     "sample_rate_hz": sample_rate,
-                    "baseline": "Clarity CEC1 one_mic_reference; calibrated gain = digital change + 20 dB",
+                    "baseline": (
+                        f"{variant['baseline']}; calibrated gain = digital change + 20 dB"
+                    ),
                 }
                 profile_rows.append(row)
                 all_rows.append(row)
             input_file.unlink(missing_ok=True)
             output_file.unlink(missing_ok=True)
-        write_csv(OUTPUT_DIR / f"{profile}_openmha_reference.csv", profile_rows)
+        write_csv(output_dir / f"{profile}_openmha_reference.csv", profile_rows)
         maximum_lr_difference = max(
             abs(float(row["left_right_difference_db"])) for row in profile_rows
         )
@@ -169,7 +185,7 @@ def main() -> None:
             )
         print(f"Generated openMHA reference for {profile}: {len(profile_rows)} points")
 
-    write_csv(OUTPUT_DIR / "openmha_reference_all_profiles.csv", all_rows)
+    write_csv(output_dir / "openmha_reference_all_profiles.csv", all_rows)
     metadata = {
         "profiles": list(profiles),
         "levels_db_spl": list(LEVELS),
@@ -180,6 +196,8 @@ def main() -> None:
         "settling_seconds": args.settling_seconds,
         "analysis_seconds": args.analysis_seconds,
         "sample_rate_hz": sample_rate,
+        "variant": args.variant,
+        "softclip_enabled": args.variant == "cec1",
         "input_calibration": "0 dBFS = 100 dB SPL",
         "output_calibration": "0 dBFS = 120 dB SPL",
         "calibrated_gain_equation": "output_dBFS - input_dBFS + 20 dB",
@@ -187,15 +205,20 @@ def main() -> None:
         "openmha": "4.17.0 (444d2cba8866)",
         "config_sha256": {
             profile: hashlib.sha256(
-                (GENERATED / "openmha_cfg" / "one_mic_reference" / f"{profile}.cfg").read_bytes()
+                (
+                    GENERATED
+                    / "openmha_cfg"
+                    / str(variant["config_dir"])
+                    / f"{profile}.cfg"
+                ).read_bytes()
             ).hexdigest()
             for profile in profiles
         },
     }
-    (OUTPUT_DIR / "OPENMHA_REFERENCE_METADATA.json").write_text(
+    (output_dir / "OPENMHA_REFERENCE_METADATA.json").write_text(
         json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
     )
-    print(f"Wrote {len(all_rows)} total openMHA reference points to {OUTPUT_DIR}")
+    print(f"Wrote {len(all_rows)} total openMHA reference points to {output_dir}")
 
 
 if __name__ == "__main__":

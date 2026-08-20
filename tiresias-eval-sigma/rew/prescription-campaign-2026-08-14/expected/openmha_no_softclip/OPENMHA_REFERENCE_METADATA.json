@@ -1,0 +1,45 @@
+{
+  "profiles": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N6",
+    "N7",
+    "S1",
+    "S2",
+    "S3"
+  ],
+  "levels_db_spl": [
+    45,
+    65,
+    85
+  ],
+  "frequency_start_hz": 100.0,
+  "frequency_end_hz": 10000.0,
+  "frequency_points": 161,
+  "points_per_octave": 24,
+  "settling_seconds": 0.5,
+  "analysis_seconds": 0.15,
+  "sample_rate_hz": 44100,
+  "variant": "cec1_no_softclip",
+  "softclip_enabled": false,
+  "input_calibration": "0 dBFS = 100 dB SPL",
+  "output_calibration": "0 dBFS = 120 dB SPL",
+  "calibrated_gain_equation": "output_dBFS - input_dBFS + 20 dB",
+  "clarity_commit": "9df6486fb0bddc7619b3b99f1b3a5c72c109a3ec",
+  "openmha": "4.17.0 (444d2cba8866)",
+  "config_sha256": {
+    "N1": "d065b0bc749d5a134b3f93d4a400c8179a0f57ba160f03eb9d3096d1fabca47f",
+    "N2": "1fff3343ab477d3cd0e18e2f4df1982d316da040396dc7c9d3d8c5cfe97e7c7d",
+    "N3": "ef55061002b1751cd0759ba366014fc287ca7b01c1f191f8e8b6efe74487a616",
+    "N4": "b5956ac254ccecf57bed798ed15fe3efb6c716f94af075d97e86a5092a321a35",
+    "N5": "7cf9aec2eff55183c6f9918325b2f5fc09d557e08ecf31e006f68533ceb5ff96",
+    "N6": "df0d8bce606e770ead23969a8b039d7d1454d38e64534dae46c5c6be9f7cc31f",
+    "N7": "2b49b73f83d5b85b1fdc2944d6dc9a4f8b74c4f5bb4973375e8e3fadb1f048d7",
+    "S1": "0744a7d438f6290d07684eaa7128211b2249d10828633e2e54302c3ce48844f2",
+    "S2": "eda6a88e481872d59846690e32e169f9761f57da4b71f83f4e86395a27cae51e",
+    "S3": "035682e61773716b136b5e3507a5d68b75cf341f78200a03c5b1362ab20b359b"
+  }
+}

@@ -1,0 +1,3 @@
+dataset,file_count,mdat_count,txt_count,other_count,total_bytes,content_only_sha256
+no-softclip,79,37,37,5,136058090,2f0d1ebdc3d1635f9f090ca7cc96d3f4c7a0d2fe35f398569ae93ed7c8b4d280
+cec1-softclip,77,36,36,5,132335742,aa5c87e35185bf99396de5681e939bc31bbb2d997327f0012ae5f779fdf0137d

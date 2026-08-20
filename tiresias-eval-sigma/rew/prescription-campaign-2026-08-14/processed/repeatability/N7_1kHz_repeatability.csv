@@ -1,0 +1,4 @@
+level_db_spl,rew_dac_dbv,previous_unity_dbv,repeat_unity_dbv,unity_drift_db,previous_n7_softclip_dbv,repeat_n7_softclip_dbv,previous_gain_db,repeat_gain_db,gain_delta_db,acceptance_db,result
+45,-59.85,-82.26,-82.20,0.06,-36.34,-36.56,45.92,45.64,-0.28,1.00,PASS
+65,-39.85,-62.27,-62.22,0.05,-33.90,-33.86,28.37,28.36,-0.01,0.50,PASS
+85,-19.85,-42.23,-42.22,0.01,-32.68,-32.57,9.55,9.65,0.10,0.50,PASS

@@ -14,6 +14,8 @@
 
 # Local document/render output unrelated to the evaluation repository.
 /output/
+/outputs/
+/.artifacts/
 
 # High-volume REW acquisitions. Keep protocols, manifests, processed results,
 # figures and reports in Git; archive raw .mdat/.txt files separately.

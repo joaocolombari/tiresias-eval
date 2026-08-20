@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import sys
@@ -43,7 +44,19 @@ def require(condition: bool, message: str) -> None:
         raise RuntimeError(message)
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Check one REW campaign dataset.")
+    parser.add_argument(
+        "--dataset",
+        choices=("no-softclip", "cec1-softclip"),
+        default="cec1-softclip",
+    )
+    return parser.parse_args()
+
+
 def main() -> None:
+    args = parse_args()
+    raw_root = CAMPAIGN / "raw" / args.dataset
     config = json.loads(CONFIG.read_text(encoding="utf-8"))
     profiles = [str(value) for value in config["profiles"]]
     for profile in profiles:
@@ -73,16 +86,20 @@ def main() -> None:
         "Duplicate REW measurement names in manifest",
     )
     for row in manifest:
-        require((CAMPAIGN / row["text_path"]).parent.is_dir(), f"Missing raw directory for {row['text_path']}")
+        relative = Path(row["text_path"]).relative_to("raw")
+        require((raw_root / relative).parent.is_dir(), f"Missing raw directory for {relative}")
 
     minimum_margin = min(
         float(row["margin_to_adau_single_ended_full_scale_db"])
         for row in headroom
     )
     missing_measurements = [
-        row["text_path"] for row in manifest if not (CAMPAIGN / row["text_path"]).is_file()
+        row["text_path"]
+        for row in manifest
+        if not (raw_root / Path(row["text_path"]).relative_to("raw")).is_file()
     ]
     print("PASS: campaign assets are internally consistent")
+    print(f"  Dataset: {args.dataset}")
     print(f"  Profiles/checksums: {len(profiles)}")
     print(f"  Measurement plan: {len(manifest)} REW curves")
     print(f"  Sigma expectation: {len(sigma)} points")
